@@ -1,423 +1,932 @@
 <!DOCTYPE html>
 <html lang="el">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Print "Hello World"</title>
-    <!-- External library for PDF manipulation -->
-    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
-    <style>
-        /* --- General Styling & Dark Theme --- */
-        :root {
-            --bg-color: #1a1a1a;
-            --primary-text-color: #f0f0f0;
-            --secondary-text-color: #a0a0a0;
-            --surface-color: #2a2a2a;
-            --border-color: #444;
-            --accent-color: #0d6efd;
-            --accent-hover-color: #0b5ed7;
-            --success-color: #198754;
-            --error-color: #dc3545;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Εργαλεία PDF</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#12141b;--sf:#1b1e28;--sf2:#252a3a;--line:#2f3446;--tx:#e9e7e2;--mu:#9a9fb0;--acc:#7c9cff;--acc2:#5f82f5;--ok:#3ba676;--err:#e5575f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.back{position:fixed;top:16px;left:16px;z-index:30;padding:.45rem .95rem;background:var(--sf);color:var(--tx);text-decoration:none;border:1px solid var(--line);border-radius:8px;transition:background .2s}
+.back:hover{background:var(--sf2)}
+.sig{position:fixed;right:16px;bottom:10px;z-index:30;font-size:.8rem;color:#6b7086;pointer-events:none}
 
-        body {
-            background-color: var(--bg-color);
-            color: var(--primary-text-color);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            margin: 0;
-            padding: 2rem;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            min-height: 100vh;
-        }
+/* Αρχική */
+.home{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5rem 1.5rem 4rem;text-align:center;background:radial-gradient(ellipse at 50% 0,#1e2338 0,var(--bg) 60%)}
+.home h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.02em;margin:0 0 .5rem}
+.home>p{color:var(--mu);max-width:560px;margin:0 0 3rem}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:1.25rem;max-width:1100px}
+.tool{width:200px;padding:1.5rem 1rem;background:transparent;color:var(--tx);border:1px solid transparent;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.6rem;transition:border-color .2s,background .2s}
+.tool:hover{background:var(--sf);border-color:var(--line)}
+.tool .ic{width:76px;height:76px;border-radius:50%;background:var(--sf2);display:grid;place-items:center;margin-bottom:.4rem}
+.tool svg{width:36px;height:36px;fill:none;stroke:var(--acc);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tool strong{font-size:1.05rem}
+.tool span:last-child{color:var(--mu);font-size:.88rem;line-height:1.45}
 
-        /* --- Main Container --- */
-        .container {
-            width: 100%;
-            max-width: 700px;
-            background-color: var(--surface-color);
-            padding: 2rem;
-            border-radius: 12px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--border-color);
-        }
+/* Σχίσιμο */
+.tear{position:fixed;inset:0;z-index:20;pointer-events:none}
+.half{position:absolute;inset:0;background:var(--bg);transition:transform .9s cubic-bezier(.7,0,.2,1)}
+.half.L{clip-path:var(--cl)}.half.R{clip-path:var(--cr)}
+.tear.go .L{transform:translateX(-103%)}.tear.go .R{transform:translateX(103%)}
+@media(prefers-reduced-motion:reduce){.half{transition:none}}
 
-        h1 {
-            color: var(--primary-text-color);
-            text-align: center;
-            margin-top: 0;
-            margin-bottom: 1rem;
-        }
+/* Εργαλείο */
+#tool{max-width:980px;margin:0 auto;padding:5rem 1.5rem 4rem}
+#tool header{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap}
+#tool h2{margin:0;font-size:1.6rem;letter-spacing:-.01em}
+.panel{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:1.75rem}
+.lead,.intro{color:var(--mu);margin:0 0 1.5rem}
+.intro{border-left:3px solid var(--acc);padding-left:1rem}
+label{display:block;margin:1rem 0 .4rem;font-weight:500}
+.row{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+input[type=number],input[type=text],select,textarea{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:.65rem .8rem}
+input[type=number],input[type=text]{flex:1;min-width:140px}
+input.bad{border-color:var(--err)}
+textarea{width:100%;height:140px;font-family:Consolas,"Courier New",monospace;resize:vertical}
+.btn{padding:.65rem 1.3rem;background:var(--acc2);color:#fff;border:0;border-radius:8px;font-weight:600;cursor:pointer;transition:background .2s}
+.btn:hover{background:var(--acc)}.btn:disabled{background:#3a3f52;color:#777;cursor:not-allowed}
+.btn.ghost{background:var(--sf2);color:var(--tx)}.btn.ghost:hover{background:#30364b}
+.bar{margin-top:1.25rem}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:1.5rem}
+.tabs button{padding:.7rem 1.2rem;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);cursor:pointer}
+.tabs button.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+.drop{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:1.75rem;border:2px dashed var(--line);border-radius:12px;cursor:pointer;margin:0;text-align:center;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--acc);background:#7c9cff12}
+.drop small{color:var(--mu);font-weight:400}
+.info,.fname{color:var(--mu);margin-top:1rem}
+.status{margin-top:1.25rem;padding:.85rem 1rem;border-radius:8px;text-align:center;background:var(--sf2)}
+.status:empty{display:none}.status.ok{background:var(--ok)}.status.error{background:var(--err)}
+.opts label{display:inline-flex;gap:.6rem;align-items:center;margin:1rem 1.5rem 0 0}
+.modes{display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:1.25rem}
+.modes label{display:inline-flex;gap:.5rem;align-items:center;margin:0;cursor:pointer}
+.preview{margin:1rem 0;color:var(--tx);font-size:.95rem}
+.hint{color:var(--mu);font-size:.85rem;margin:.75rem 0 .4rem}
 
-        /* --- Main Introductory Paragraph --- */
-        .main-intro {
-            text-align: center;
-            color: var(--secondary-text-color);
-            margin: -0.5rem auto 2rem;
-            max-width: 90%;
-            line-height: 1.6;
-        }
+/* Μικρογραφίες σελίδων */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.75rem;max-height:58vh;overflow:auto;padding:.75rem;margin-top:.5rem;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.grid.lock{pointer-events:none;opacity:.85}
+.pg{position:relative;aspect-ratio:1/1.35;display:flex;align-items:center;justify-content:center;border:2px solid transparent;border-radius:6px;background:#ffffff0d;cursor:pointer}
+.pg canvas{max-width:100%;max-height:100%;background:#fff;border-radius:3px}
+.pg span{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);background:#000c;padding:0 .55rem;border-radius:9px;font-size:.75rem}
+.pg.on{border-color:var(--acc);box-shadow:0 0 0 3px #7c9cff40}
+.grid.cut .pg.on{border-color:transparent;box-shadow:none;border-right:3px dashed var(--acc)}
+.grid.cut .pg.on::after{content:"✂";position:absolute;right:-13px;top:45%;background:var(--bg);color:var(--acc);line-height:1}
 
-        /* --- Tab Navigation --- */
-        .tabs {
-            display: flex;
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: 2rem;
-        }
-        .tab-link {
-            padding: 0.75rem 1.25rem;
-            cursor: pointer;
-            border: none;
-            background: none;
-            color: var(--secondary-text-color);
-            font-size: 1rem;
-            border-bottom: 3px solid transparent;
-            transition: color 0.3s, border-color 0.3s;
-        }
-        .tab-link:hover {
-            color: var(--primary-text-color);
-        }
-        .tab-link.active {
-            color: var(--accent-color);
-            border-bottom-color: var(--accent-color);
-            font-weight: 600;
-        }
-        .tab-content {
-            display: none;
-        }
-        .tab-content.active {
-            display: block;
-        }
+/* Συγχώνευση */
+.files{display:flex;flex-wrap:wrap;gap:1rem;margin-top:1.25rem}
+.fc{position:relative;width:160px;padding:.6rem;background:var(--sf2);border:1px solid var(--line);border-radius:10px;cursor:grab}
+.fc .cv{height:190px;display:grid;place-items:center;background:var(--bg);border-radius:6px}
+.fc canvas{max-width:100%;max-height:100%;background:#fff}
+.fc .no{position:absolute;top:-8px;left:-8px;width:26px;height:26px;border-radius:50%;background:var(--acc2);display:grid;place-items:center;font-style:normal;font-size:.8rem;font-weight:700}
+.fc .nm{margin-top:.5rem;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc small{color:var(--mu)}
+.fc .ops{display:flex;justify-content:space-between;margin-top:.4rem}
+.fc .ops button{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:.15rem .6rem;cursor:pointer}
+.fc .ops button:hover{border-color:var(--acc)}
 
-        /* --- Common Elements --- */
-        .intro {
-            color: var(--secondary-text-color);
-            line-height: 1.6;
-            text-align: justify;
-            border-left: 3px solid var(--accent-color);
-            padding-left: 1rem;
-            margin-bottom: 2rem;
-        }
-        .form-group {
-            margin-bottom: 1.5rem;
-        }
-        label {
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: 500;
-        }
-        .input-wrapper {
-            display: flex;
-            gap: 1rem;
-        }
-        input[type="number"], input[type="file"] {
-            flex-grow: 1;
-            padding: 0.75rem;
-            font-size: 1rem;
-            background-color: var(--bg-color);
-            color: var(--primary-text-color);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            transition: border-color 0.3s, box-shadow 0.3s;
-        }
-        input[type="file"]::file-selector-button {
-            background-color: #333;
-            color: var(--primary-text-color);
-            border: none;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-right: 1rem;
-        }
-        input:focus {
-            outline: none;
-            border-color: var(--accent-color);
-            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
-        }
-        button {
-            padding: 0.75rem 1.5rem;
-            font-size: 1rem;
-            font-weight: 600;
-            background-color: var(--accent-color);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background-color 0.3s, transform 0.1s;
-        }
-        button:hover {
-            background-color: var(--accent-hover-color);
-        }
-        button:active {
-            transform: scale(0.98);
-        }
-        button:disabled {
-            background-color: #555;
-            cursor: not-allowed;
-        }
-        textarea {
-            width: 100%;
-            height: 150px;
-            padding: 1rem;
-            font-size: 1.1rem;
-            font-family: "Courier New", Courier, monospace;
-            background-color: var(--bg-color);
-            color: var(--primary-text-color);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            resize: vertical;
-            box-sizing: border-box;
-        }
-        
-        /* --- PDF Processor Specifics --- */
-        #pdf-status {
-            margin-top: 1.5rem;
-            padding: 1rem;
-            border-radius: 8px;
-            text-align: center;
-            display: none; /* Hidden by default */
-        }
-        #pdf-status.success {
-            background-color: var(--success-color);
-            color: white;
-            display: block;
-        }
-        #pdf-status.error {
-            background-color: var(--error-color);
-            color: white;
-            display: block;
-        }
-        #pdf-status.processing {
-            background-color: #4a4a4a;
-            color: var(--primary-text-color);
-            display: block;
-        }
-        
-        /* --- Corner Elements --- */
-        .back-button {
-            position: fixed;
-            top: 20px;
-            left: 20px;
-            padding: 0.5rem 1rem;
-            background-color: var(--surface-color);
-            color: var(--primary-text-color);
-            text-decoration: none;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            transition: background-color 0.3s;
-            z-index: 10;
-        }
+/* Νέα εργαλεία: Λογότυπο & αρίθμηση / Γράψιμο & σβήσιμο */
+input[type=color]{width:38px;height:32px;padding:2px;background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:pointer;flex:none}
+input[type=range]{accent-color:var(--acc);width:130px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-top:.25rem}
+@media(max-width:760px){.slots{grid-template-columns:1fr}}
+.slot{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.75rem;display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.slot h4{margin:0;font-size:.9rem;color:var(--acc);font-weight:600}
+.slot select,.slot input[type=text],.slot input[type=number]{width:100%;min-width:0;flex:none;padding:.45rem .6rem}
+.slot .sub{display:flex;flex-direction:column;gap:.45rem}
+.slot .sub label{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin:0;font-size:.85rem;font-weight:400;color:var(--mu)}
+.slot .sub label input[type=number]{width:80px}
+.slot input[type=file]{width:100%;font-size:.8rem;color:var(--mu)}
+.opts input[type=number]{flex:none;min-width:0}
+.pv{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:.5rem}
+.pv canvas{max-width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 2px 10px #0006}
 
-        .back-button:hover {
-            background-color: #3c3c3c;
-        }
-
-        .signature {
-            position: fixed;
-            bottom: 10px;
-            right: 15px;
-            font-size: 0.8em;
-            color: #666;
-        }
-    </style>
+.tb{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;margin-top:1rem}
+.tb label{display:inline-flex;align-items:center;gap:.45rem;margin:0;font-weight:400}
+.tb .grow{flex:1}
+.tb .btn{padding:.5rem .95rem}
+.tb input[type=number]{flex:none;min-width:0;width:68px;padding:.4rem .5rem;text-align:center}
+.tb output,.tb .zl{color:var(--mu);font-size:.9rem;min-width:3.2em}
+.seg{display:inline-flex}
+.seg button{padding:.5rem .95rem;background:var(--sf2);color:var(--tx);border:1px solid var(--line);cursor:pointer}
+.seg button:first-child{border-radius:8px 0 0 8px}
+.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button+button{border-left:0}
+.seg button.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.view{margin-top:.5rem;max-height:72vh;overflow:auto;scrollbar-gutter:stable;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.75rem;outline:none}
+.pgw{position:relative;margin:0 auto;background:#fff;box-shadow:0 2px 12px #0008}
+.pgw canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.pgw .ov{cursor:text}
+.pgw .ov.draw{cursor:crosshair;touch-action:none}
+.ted{position:absolute;border-radius:2px;padding:0;margin:-1px 0 0 -1px;border:1px dashed var(--acc);background:#ffffff99;resize:none;overflow:hidden;white-space:pre;line-height:1.25;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;outline:none;z-index:2}
+</style>
 </head>
 <body>
+<a class="back" href="index.html">&larr; Επιστροφή</a>
 
-    <!-- Back Button to index.html -->
-    <a href="index.html" class="back-button">&larr; Επιστροφή</a>
+<main class="home" id="home">
+  <h1>Εργαλεία PDF</h1>
+  <p>Διάλεξε τι θέλεις να κάνεις με το αρχείο σου. Όλα γίνονται στον υπολογιστή σου και τίποτα δεν ανεβαίνει σε διακομιστή.</p>
+  <div class="tools"></div>
+</main>
 
-    <div class="container">
-        <h1>Αναδιάταξη σελίδων</h1>
-        
-        <p class="main-intro">
-            Έχεις ένα έγγραφο και τσιγκουνεύεσαι να εκτυπώσεις όλες αυτές τις σελίδες; Θα ήθελες να εκτυπώσεις δύο σελίδες σε κάθε φύλλο, μετά να κόψεις στη μέση το πακέτο εκτύπωσης, να βάλεις τον ένα μισο-πάκο κάτω από τον άλλο και να έχεις το αρχείο σου εκτυπωμένο στο μισό μέγεθος πιο όμορφα;
-        </p>
-        
-        <div class="tabs">
-            <button class="tab-link active" onclick="openTab(event, 'generator')">Γεννήτρια Αριθμών</button>
-            <button class="tab-link" onclick="openTab(event, 'pdf-processor')">Επεξεργαστής PDF</button>
-        </div>
+<section id="tool" hidden>
+  <header><button class="btn ghost" id="allTools">Όλα τα εργαλεία</button><h2 id="toolTitle"></h2></header>
+  <div class="panel" id="toolBody"></div>
+</section>
 
-        <!-- Tab 1: Number Sequence Generator -->
-        <div id="generator" class="tab-content active">
-            <p class="intro">
-                Βάλε τον αριθμό των σελίδων του εγγράφου που θες να εκτυπώσεις. Θα σου εμφανιστεί η σειρά που πρέπει αυτές να καταχωρηθούν στον εκτυπωτή, ώστε να γίνει αυτό που περιγράφουμε παραπάνω.
+<div class="sig">Κώστας Κούδας</div>
 
-            </p>
-            <div class="form-group">
-                <label for="page-count">Δώσε συνολικό αριθμό σελίδων:</label>
-                <div class="input-wrapper">
-                    <input type="number" id="page-count" placeholder="π.χ. 16" min="1">
-                    <button id="calculate-btn">Υπολογισμός</button>
-                </div>
-            </div>
-            <label for="output">Ακολουθία σελίδων (έτοιμη για αντιγραφή):</label>
-            <textarea id="output" readonly placeholder="Τα αποτελέσματα θα εμφανιστούν εδώ..."></textarea>
-        </div>
+<script>
+const {PDFDocument}=PDFLib;
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-        <!-- Tab 2: PDF Processor -->
-        <div id="pdf-processor" class="tab-content">
-            <p class="intro">
-                Ανεβάστε ένα αρχείο PDF. Το πρόγραμμα της σελίδας θα το επεξεργαστεί αναδιατάσσοντας τις σελίδες, ώστε να το έχεις έτοιμο για εκτύπωση  σύμφωνα τον τρόπο που περιγράφουμε παραπάνω.
-            </p>
-             <div class="form-group">
-                <label for="pdf-upload">Επιλέξτε αρχείο PDF:</label>
-                <input type="file" id="pdf-upload" accept=".pdf">
-            </div>
-            <button id="process-pdf-btn">Επεξεργασία & Λήψη</button>
-            <div id="pdf-status"></div>
-        </div>
+/* ---------- Βοηθητικά ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const el=h=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
+const save=(data,name,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+const say=(root,msg,type='')=>{const s=$('.status',root);s.textContent=msg;s.className='status '+type};
+const cmp=(a,b)=>a-b;
 
+async function openPdf(file){
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
+  return {buf,pdf,n:pdf.numPages,name:file.name.replace(/\.pdf$/i,''),file};
+}
+async function thumb(pdf,p,w){
+  const pg=await pdf.getPage(p), v=pg.getViewport({scale:1}), vp=pg.getViewport({scale:w/v.width});
+  const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+  await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c;
+}
+const loadLib=(buf)=>PDFDocument.load(buf,{ignoreEncryption:true});
+
+function drop(label,multiple,cb){
+  const l=el(`<label class="drop"><input type="file" accept="application/pdf,.pdf" ${multiple?'multiple':''} hidden><b>${label}</b><small>ή σύρε τα αρχεία εδώ</small></label>`);
+  const go=fs=>{fs=[...fs].filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));if(fs.length)cb(fs)};
+  const i=$('input',l);
+  i.onchange=()=>{go(i.files);i.value=''};
+  l.ondragover=e=>{e.preventDefault();l.classList.add('over')};
+  l.ondragleave=()=>l.classList.remove('over');
+  l.ondrop=e=>{e.preventDefault();l.classList.remove('over');go(e.dataTransfer.files)};
+  return l;
+}
+
+function parseRanges(s,n){
+  const out=new Set();
+  for(const part of s.split(/[,;\s]+/).filter(Boolean)){
+    const m=part.match(/^(\d*)-(\d*)$/)||part.match(/^(\d+)$/);
+    if(!m)throw Error(`Μη έγκυρο εύρος: «${part}»`);
+    const a=m.length==2?+m[1]:(m[1]?+m[1]:1), b=m.length==2?+m[1]:(m[2]?+m[2]:n);
+    if(a<1||b>n||a>b)throw Error(`Το «${part}» είναι εκτός των ορίων (1–${n}).`);
+    for(let i=a;i<=b;i++)out.add(i);
+  }
+  return [...out].sort(cmp);
+}
+function fmtRanges(a){
+  const r=[];for(let i=0;i<a.length;i++){let j=i;while(a[j+1]==a[j]+1)j++;r.push(j>i?`${a[i]}-${a[j]}`:`${a[i]}`);i=j}
+  return r.join(', ');
+}
+
+/* Πλέγμα σελίδων με επιλογή. sel: Set αριθμών σελίδας. Επιστρέφει συνάρτηση ανανέωσης. */
+function picker(host,doc,sel,onChange,cutMode){
+  host.innerHTML='';
+  const io=new IntersectionObserver(es=>es.forEach(e=>{
+    if(!e.isIntersecting)return;io.unobserve(e.target);
+    thumb(doc.pdf,+e.target.dataset.p,180).then(c=>e.target.prepend(c));
+  }),{root:host,rootMargin:'300px'});
+  for(let p=1;p<=doc.n;p++){
+    const d=el(`<div class="pg" data-p="${p}" role="checkbox" aria-checked="false" aria-label="Σελίδα ${p}" tabindex="0"><span>${p}</span></div>`);
+    d.onclick=()=>{
+      if(cutMode&&p==doc.n)return;
+      sel.has(p)?sel.delete(p):sel.add(p);
+      d.classList.toggle('on',sel.has(p));d.setAttribute('aria-checked',sel.has(p));onChange();
+    };
+    d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.click()}};
+    host.append(d);io.observe(d);
+  }
+  return ()=>$$('.pg',host).forEach(d=>{const on=sel.has(+d.dataset.p);d.classList.toggle('on',on);d.setAttribute('aria-checked',on)});
+}
+
+/* ---------- 1. Αναδιάταξη (από το ektyposi.html) ---------- */
+function generateSequence(n,format='string'){
+  if(isNaN(n)||n<=0||!Number.isInteger(n))return null;
+  const result=[],m=Math.floor(n/2);let k=0;
+  while(result.length<n){
+    const p1=2*k+1,p4=2*k+2,p2=m+2*k+1,p3=m+2*k+2;let added=0;
+    if(p1<=m&&result.length<n){result.push(p1);added++}
+    if(p2<=n&&result.length<n){result.push(p2);added++}
+    if(p3<=n&&result.length<n){result.push(p3);added++}
+    if(p4<=m&&result.length<n){result.push(p4);added++}
+    if(!added)break;k++;
+  }
+  return format==='array'?result:result.join(', ');
+}
+function mountReorder(root){
+  root.innerHTML=`
+  <p class="lead">Έχεις ένα έγγραφο και τσιγκουνεύεσαι να εκτυπώσεις όλες αυτές τις σελίδες; Θα ήθελες να εκτυπώσεις δύο σελίδες σε κάθε φύλλο, μετά να κόψεις στη μέση το πακέτο εκτύπωσης, να βάλεις τον ένα μισο-πάκο κάτω από τον άλλο και να έχεις το αρχείο σου εκτυπωμένο στο μισό μέγεθος πιο όμορφα;</p>
+  <div class="tabs"><button class="on" data-t="g">Γεννήτρια Αριθμών</button><button data-t="p">Επεξεργαστής PDF</button></div>
+  <div data-p="g">
+    <p class="intro">Βάλε τον αριθμό των σελίδων του εγγράφου που θες να εκτυπώσεις. Θα σου εμφανιστεί η σειρά που πρέπει αυτές να καταχωρηθούν στον εκτυπωτή, ώστε να γίνει αυτό που περιγράφουμε παραπάνω.</p>
+    <label>Δώσε συνολικό αριθμό σελίδων:</label>
+    <div class="row"><input type="number" min="1" class="pc" placeholder="π.χ. 16"><button class="btn calc">Υπολογισμός</button></div>
+    <label>Ακολουθία σελίδων (έτοιμη για αντιγραφή):</label>
+    <textarea readonly placeholder="Τα αποτελέσματα θα εμφανιστούν εδώ..."></textarea>
+    <div class="bar"><button class="btn ghost copy">Αντιγραφή</button></div>
+  </div>
+  <div data-p="p" hidden>
+    <p class="intro">Ανέβασε ένα αρχείο PDF. Το πρόγραμμα θα αναδιατάξει τις σελίδες, ώστε να το έχεις έτοιμο για εκτύπωση με τον τρόπο που περιγράφουμε παραπάνω.</p>
+    <div class="dz"></div><div class="fname"></div>
+    <div class="bar"><button class="btn go" disabled>Επεξεργασία & Λήψη</button></div>
+  </div>
+  <div class="status"></div>`;
+  $$('.tabs button',root).forEach(b=>b.onclick=()=>{
+    $$('.tabs button',root).forEach(x=>x.classList.toggle('on',x===b));
+    $$('[data-p]',root).forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);say(root,'');
+  });
+  const pc=$('.pc',root),out=$('textarea',root);
+  const calc=()=>{const s=generateSequence(parseInt(pc.value,10));out.value=s!==null?s:'Σφάλμα: Δώσε έγκυρο θετικό ακέραιο αριθμό.'};
+  $('.calc',root).onclick=calc;
+  pc.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();calc()}};
+  $('.copy',root).onclick=async()=>{
+    if(!out.value)return;
+    try{await navigator.clipboard.writeText(out.value)}
+    catch(e){out.select();if(!document.execCommand('copy'))return say(root,'Η αντιγραφή απέτυχε. Επίλεξε το κείμενο και πάτησε Ctrl+C.','error')}
+    say(root,'Αντιγράφηκε.','ok');
+  };
+  let file;const go=$('.go',root);
+  $('.dz',root).replaceWith(drop('Επίλεξε αρχείο PDF',false,([f])=>{file=f;$('.fname',root).textContent=f.name;go.disabled=false;say(root,'')}));
+  go.onclick=async()=>{
+    go.disabled=true;say(root,'Επεξεργασία σε εξέλιξη...');
+    try{
+      const src=await loadLib(await file.arrayBuffer()),n=src.getPageCount();
+      const out=await PDFDocument.create();
+      (await out.copyPages(src,generateSequence(n,'array').map(p=>p-1))).forEach(p=>out.addPage(p));
+      save(await out.save(),`reordered_${file.name}`,'application/pdf');
+      say(root,`Επιτυχής αναδιάταξη! Το αρχείο των ${n} σελίδων κατέβηκε.`,'ok');
+    }catch(e){say(root,'Προέκυψε σφάλμα: '+e.message,'error')}
+    go.disabled=false;
+  };
+}
+
+/* ---------- 2. Συγχώνευση ---------- */
+function mountMerge(root){
+  const items=[];let dragFrom=null;
+  root.innerHTML=`<p class="lead">Πρόσθεσε δύο ή περισσότερα PDF. Άλλαξε τη σειρά τους με τα βελάκια ή σέρνοντας τα εξώφυλλα, και μετά συγχώνευσέ τα.</p>
+  <div class="dz"></div><div class="files"></div>
+  <div class="bar"><button class="btn go" disabled>Συγχώνευση & Λήψη</button></div><div class="status"></div>`;
+  const go=$('.go',root);
+  const move=(i,j)=>{if(j<0||j>=items.length||i==null)return;items.splice(j,0,items.splice(i,1)[0]);render()};
+  function render(){
+    const box=$('.files',root);box.innerHTML='';
+    items.forEach((d,i)=>{
+      const c=el(`<div class="fc" draggable="true"><i class="no">${i+1}</i><div class="cv"></div><div class="nm"></div><small>${d.n} σελίδες</small><div class="ops"><button data-a="l" title="Πιο πριν">◀</button><button data-a="x" title="Αφαίρεση">✕</button><button data-a="r" title="Πιο μετά">▶</button></div></div>`);
+      $('.cv',c).append(d.cover);$('.nm',c).textContent=d.file.name;$('.nm',c).title=d.file.name;
+      c.onclick=e=>{const a=e.target.dataset.a;if(a=='l')move(i,i-1);if(a=='r')move(i,i+1);if(a=='x'){items.splice(i,1);render()}};
+      c.ondragstart=()=>dragFrom=i;
+      c.ondragover=e=>e.preventDefault();
+      c.ondrop=e=>{e.preventDefault();move(dragFrom,i)};
+      box.append(c);
+    });
+    go.disabled=items.length<2;
+  }
+  $('.dz',root).replaceWith(drop('Επίλεξε αρχεία PDF',true,async fs=>{
+    say(root,'Φόρτωση...');
+    for(const f of fs){try{const d=await openPdf(f);d.cover=await thumb(d.pdf,1,220);items.push(d)}catch(e){say(root,`Το «${f.name}» δεν άνοιξε.`,'error');return render()}}
+    render();say(root,'');
+  }));
+  go.onclick=async()=>{
+    go.disabled=true;say(root,'Συγχώνευση...');
+    try{
+      const out=await PDFDocument.create();
+      for(const d of items){const s=await loadLib(d.buf);(await out.copyPages(s,s.getPageIndices())).forEach(p=>out.addPage(p))}
+      save(await out.save(),'merged.pdf','application/pdf');
+      say(root,`Έτοιμο: ενώθηκαν ${items.length} αρχεία σε ένα.`,'ok');
+    }catch(e){say(root,'Προέκυψε σφάλμα: '+e.message,'error')}
+    go.disabled=false;
+  };
+}
+
+/* ---------- 3. Διαχωρισμός ---------- */
+function mountSplit(root){
+  root.innerHTML=`<p class="lead">Ανέβασε ένα PDF και διάλεξε πώς θα σπάσει σε μικρότερα αρχεία. Το αποτέλεσμα κατεβαίνει ως ZIP.</p>
+  <div class="dz"></div>
+  <div class="work" hidden>
+    <div class="info"></div>
+    <div class="modes">
+      <label><input type="radio" name="m" value="a" checked> Ανά Ν σελίδες</label>
+      <label><input type="radio" name="m" value="b"> Σε Ν κομμάτια</label>
+      <label><input type="radio" name="m" value="c"> Χειροκίνητα</label>
     </div>
+    <div class="row autoN"><label>Ν =</label><input type="number" min="1" class="nn" value="2"></div>
+    <div class="manual" hidden><label>Κόψε μετά τις σελίδες (χώρισε με κόμμα):</label><input type="text" class="rng" placeholder="π.χ. 3, 7, 12"></div>
+    <div class="preview"></div>
+    <div class="hint">Στη χειροκίνητη λειτουργία, κάνε κλικ σε μια σελίδα για να κόψεις μετά από αυτήν.</div>
+    <div class="grid cut"></div>
+    <div class="bar"><button class="btn go">Διαχωρισμός & Λήψη ZIP</button></div>
+  </div><div class="status"></div>`;
+  let doc,refresh;const cuts=new Set();
+  const mode=()=>$('input[name=m]:checked',root).value;
+  const nn=$('.nn',root),rng=$('.rng',root);
+  function parts(){
+    const n=doc.n;let cs;
+    if(mode()=='c')cs=[...cuts].filter(c=>c>=1&&c<n).sort(cmp);
+    else if(mode()=='a'){
+      const N=Math.max(1,parseInt(nn.value)||1);
+      cs=[];for(let c=N;c<n;c+=N)cs.push(c);
+    }else{
+      /* P = κ·N + υ: οι πρώτες υ μερίδες παίρνουν κ+1 σελίδες, οι υπόλοιπες κ */
+      const N=Math.min(Math.max(1,parseInt(nn.value)||1),n),k=Math.floor(n/N),u=n%N;
+      cs=[];let c=0;for(let i=0;i<N-1;i++){c+=k+(i<u?1:0);cs.push(c)}
+    }
+    const out=[];let s=1;for(const c of [...cs,n]){out.push([s,c]);s=c+1}return out;
+  }
+  function preview(){
+    const ps=parts(),N=parseInt(nn.value)||1;
+    let t=ps.length<2?'Έτσι δεν θα σπάσει σε κανένα κομμάτι. Άλλαξε τις τιμές.':`Θα δημιουργηθούν ${ps.length} αρχεία με σελίδες: `+ps.map(([a,b])=>a==b?a:`${a}–${b}`).join(', ')+'.';
+    if(mode()=='b'&&N>doc.n)t+=` (Το Ν είναι μεγαλύτερο από τις σελίδες, οπότε κάθε αρχείο θα έχει μία σελίδα.)`;
+    $('.preview',root).textContent=t;
+  }
+  const syncInput=()=>{rng.value=[...cuts].sort(cmp).join(', ')};
+  function update(){
+    if(!doc)return;
+    const man=mode()=='c';
+    $('.manual',root).hidden=!man;$('.autoN',root).hidden=man;$('.grid',root).classList.toggle('lock',!man);
+    if(!man){cuts.clear();parts().slice(0,-1).forEach(([,b])=>cuts.add(b));refresh();syncInput()}
+    preview();
+  }
+  $$('input[name=m]',root).forEach(r=>r.onchange=update);
+  nn.oninput=update;
+  rng.oninput=()=>{cuts.clear();rng.value.split(/[,;\s]+/).forEach(t=>{const v=+t;if(t&&Number.isInteger(v)&&v>=1&&v<doc.n)cuts.add(v)});refresh();preview()};
+  $('.dz',root).replaceWith(drop('Επίλεξε αρχείο PDF',false,async([f])=>{
+    try{
+      say(root,'Φόρτωση...');doc=await openPdf(f);cuts.clear();
+      $('.work',root).hidden=false;$('.info',root).textContent=`${f.name} (${doc.n} σελίδες)`;
+      refresh=picker($('.grid',root),doc,cuts,()=>{syncInput();preview()},true);
+      update();say(root,'');
+    }catch(e){say(root,'Το αρχείο δεν είναι έγκυρο PDF.','error')}
+  }));
+  const go=$('.go',root);
+  go.onclick=async()=>{
+    const ps=parts();if(ps.length<2)return say(root,'Δεν προκύπτουν περισσότερα από ένα κομμάτια.','error');
+    go.disabled=true;
+    try{
+      const src=await loadLib(doc.buf),zip=new JSZip();
+      for(let i=0;i<ps.length;i++){
+        say(root,`Δημιουργία ${i+1}/${ps.length}...`);
+        const out=await PDFDocument.create(),[a,b]=ps[i];
+        (await out.copyPages(src,Array.from({length:b-a+1},(_,k)=>a-1+k))).forEach(p=>out.addPage(p));
+        zip.file(`${doc.name}-part${i+1}.pdf`,await out.save());
+      }
+      save(await zip.generateAsync({type:'blob'}),`${doc.name}-split.zip`);
+      say(root,`Έτοιμο: δημιουργήθηκαν ${ps.length} αρχεία.`,'ok');
+    }catch(e){say(root,'Προέκυψε σφάλμα: '+e.message,'error')}
+    go.disabled=false;
+  };
+}
 
-    <!-- Signature -->
-    <div class="signature">
-        Created by Gemini
+/* ---------- 4 & 5. Επιλογή σελίδων (Αποκοπή / Εικόνες) ---------- */
+function mountSelect(root,o){
+  root.innerHTML=`<p class="lead">${o.lead}</p><div class="dz"></div>
+  <div class="work" hidden>
+    <div class="info"></div>
+    <label>${o.label}</label>
+    <div class="row"><input type="text" class="rng" placeholder="π.χ. 1-3, 7, 10-"><button class="btn ghost" data-a="all">Όλες</button><button class="btn ghost" data-a="none">Καμία</button></div>
+    ${o.extra||''}
+    <div class="hint">Ή κάνε κλικ στις σελίδες που θέλεις.</div>
+    <div class="grid"></div>
+    <div class="bar"><button class="btn go">${o.btn}</button></div>
+  </div><div class="status"></div>`;
+  let doc,refresh;const sel=new Set(),inp=$('.rng',root);
+  const sync=()=>{inp.value=fmtRanges([...sel].sort(cmp));inp.classList.remove('bad')};
+  inp.oninput=()=>{
+    try{const a=parseRanges(inp.value,doc.n);sel.clear();a.forEach(x=>sel.add(x));refresh();inp.classList.remove('bad');say(root,'')}
+    catch(e){inp.classList.add('bad');say(root,e.message,'error')}
+  };
+  $$('[data-a]',root).forEach(b=>b.onclick=()=>{sel.clear();if(b.dataset.a=='all')for(let i=1;i<=doc.n;i++)sel.add(i);refresh();sync()});
+  $('.dz',root).replaceWith(drop('Επίλεξε αρχείο PDF',false,async([f])=>{
+    try{
+      say(root,'Φόρτωση...');doc=await openPdf(f);sel.clear();inp.value='';
+      $('.work',root).hidden=false;$('.info',root).textContent=`${f.name} (${doc.n} σελίδες)`;
+      refresh=picker($('.grid',root),doc,sel,sync);say(root,'');
+    }catch(e){say(root,'Το αρχείο δεν είναι έγκυρο PDF.','error')}
+  }));
+  const go=$('.go',root);
+  go.onclick=async()=>{
+    if(!sel.size)return say(root,'Επίλεξε πρώτα τουλάχιστον μία σελίδα.','error');
+    go.disabled=true;
+    try{await o.run({doc,pages:[...sel].sort(cmp),root})}catch(e){say(root,'Προέκυψε σφάλμα: '+e.message,'error')}
+    go.disabled=false;
+  };
+}
+const mountCut=root=>mountSelect(root,{
+  lead:'Ανέβασε ένα PDF και διάλεξε ποιες σελίδες θέλεις να κρατήσεις. Οι υπόλοιπες αφαιρούνται.',
+  label:'Σελίδες που θα κρατήσεις:',btn:'Αποκοπή & Λήψη',
+  run:async({doc,pages,root})=>{
+    const src=await loadLib(doc.buf),out=await PDFDocument.create();
+    (await out.copyPages(src,pages.map(p=>p-1))).forEach(p=>out.addPage(p));
+    save(await out.save(),`${doc.name}-cut.pdf`,'application/pdf');
+    say(root,`Έτοιμο: κρατήθηκαν ${pages.length} από ${doc.n} σελίδες.`,'ok');
+  }});
+const mountImages=root=>mountSelect(root,{
+  lead:'Ανέβασε ένα PDF και διάλεξε τις σελίδες που θέλεις ως εικόνες. Τα αρχεία ονομάζονται «όνομα-pic1», «όνομα-pic2» κ.ο.κ., με βάση τον αριθμό της σελίδας.',
+  label:'Σελίδες προς εξαγωγή:',btn:'Εξαγωγή εικόνων',
+  extra:`<div class="opts"><label>Μορφή <select class="ft"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label><label>Ανάλυση <select class="sc"><option value="1.5">Κανονική</option><option value="2" selected>Υψηλή</option><option value="3">Πολύ υψηλή</option></select></label></div>`,
+  run:async({doc,pages,root})=>{
+    const type=$('.ft',root).value,sc=+$('.sc',root).value,ext=type=='jpeg'?'jpg':'png',files=[];
+    for(const p of pages){
+      say(root,`Σελίδα ${p}...`);
+      const pg=await doc.pdf.getPage(p),vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');
+      c.width=vp.width;c.height=vp.height;
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+      await pg.render({canvasContext:x,viewport:vp}).promise;
+      files.push([`${doc.name}-pic${p}.${ext}`,await new Promise(r=>c.toBlob(r,'image/'+type,.92))]);
+    }
+    if(files.length==1)save(files[0][1],files[0][0]);
+    else{const z=new JSZip();files.forEach(([n,b])=>z.file(n,b));save(await z.generateAsync({type:'blob'}),`${doc.name}-pics.zip`)}
+    say(root,`Έτοιμο: εξήχθησαν ${files.length} εικόνες.`,'ok');
+  }});
+
+/* ---------- Κοινά για τα νέα εργαλεία (6 & 7) ---------- */
+const FONT='"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
+const mm=v=>v*72/25.4;
+const blobOf=(c,type='image/png',q)=>new Promise(r=>c.toBlob(r,type,q));
+const hexRgb=h=>{const n=parseInt(h.slice(1),16);return PDFLib.rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255)};
+const numVal=(e,d)=>{const v=parseFloat(e.value);return Number.isFinite(v)?Math.min(+e.max||1e9,Math.max(+e.min||0,v)):d};
+const _mx=document.createElement('canvas').getContext('2d');
+
+/* Το κείμενο μετατρέπεται σε διάφανη εικόνα υψηλής ανάλυσης: έτσι δουλεύουν τα ελληνικά
+   με οποιαδήποτε γραμματοσειρά και το PDF δείχνει ακριβώς ό,τι βλέπεις στην οθόνη. */
+function measure(o){
+  _mx.font=`${o.size}px ${FONT}`;
+  const ls=o.text.split('\n');
+  return {w:Math.max(1,...ls.map(l=>_mx.measureText(l).width))+1,h:ls.length*o.size*1.25};
+}
+function drawText(ctx,o){
+  ctx.fillStyle=o.c;ctx.font=`${o.size}px ${FONT}`;ctx.textBaseline='middle';ctx.textAlign='left';
+  const lh=o.size*1.25;
+  o.text.split('\n').forEach((l,i)=>ctx.fillText(l,o.x||0,(o.y||0)+i*lh+lh/2));
+}
+function textItem(text,size,c){
+  const o={text,size,c,x:0,y:0},m=measure(o),S=4,cv=document.createElement('canvas');
+  cv.width=Math.ceil(m.w*S);cv.height=Math.ceil(m.h*S);
+  const x=cv.getContext('2d');x.scale(S,S);drawText(x,o);
+  return {c:cv,w:cv.width/S,h:cv.height/S};
+}
+function embedder(pdfDoc){
+  const cache=new Map();
+  return async c=>{
+    if(!cache.has(c))cache.set(c,pdfDoc.embedPng(await (await blobOf(c)).arrayBuffer()));
+    return cache.get(c);
+  };
+}
+/* Συντεταγμένες «οθόνης»: pt, αρχή πάνω-αριστερά, όπως φαίνεται η σελίδα (με την περιστροφή της).
+   Το toPdf τις μετατρέπει στον χώρο του PDF (λαμβάνει υπόψη περιστροφή και περικοπή). */
+async function pageView(doc,p){
+  const pg=await doc.pdf.getPage(p),vp=pg.getViewport({scale:1});
+  return {pg,vp,W:vp.width,H:vp.height,toPdf:(x,y)=>vp.convertToPdfPoint(x,y)};
+}
+function drawImg(page,toPdf,img,x,y,w,h){
+  const [x0,y0]=toPdf(x,y+h),[x1,y1]=toPdf(x+w,y+h);
+  page.drawImage(img,{x:x0,y:y0,width:w,height:h,rotate:PDFLib.degrees(Math.atan2(y1-y0,x1-x0)*180/Math.PI)});
+}
+const tick=()=>new Promise(r=>setTimeout(r));
+function loadImg(file){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(file),i=new Image();
+    i.onload=()=>{
+      const nw=i.naturalWidth||300,nh=i.naturalHeight||150,k=Math.min(1,1200/Math.max(nw,nh)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(nw*k));c.height=Math.max(1,Math.round(nh*k));
+      c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c);
+    };
+    i.onerror=()=>{URL.revokeObjectURL(u);rej(Error('Η εικόνα δεν άνοιξε.'))};
+    i.src=u;
+  });
+}
+
+/* ---------- 6. Λογότυπο & αρίθμηση ---------- */
+const SLOTS=[['TL','Πάνω αριστερά'],['TC','Πάνω κέντρο'],['TR','Πάνω δεξιά'],['BL','Κάτω αριστερά'],['BC','Κάτω κέντρο'],['BR','Κάτω δεξιά']];
+function placeXY(W,H,m,k,w,h){
+  return {x:k[1]=='L'?m:k[1]=='R'?W-m-w:(W-w)/2, y:k[0]=='T'?m:H-m-h};
+}
+/* Επιστρέφει ό,τι μπαίνει σε μία σελίδα: [{c,x,y,w,h}] σε pt. Ίδιος κώδικας για προεπισκόπηση και αρχείο. */
+function brandLayout(W,H,cfg,pageNo,numItem){
+  const m=mm(cfg.margin),out=[],used={};
+  for(const [k] of SLOTS){
+    const it=cfg.items[k];if(!it)continue;
+    const p=placeXY(W,H,m,k,it.w,it.h);used[k]={...p,w:it.w,h:it.h};out.push({c:it.c,...p,w:it.w,h:it.h});
+  }
+  if(cfg.num){
+    const it=numItem(pageNo),k=cfg.num.v+(cfg.num.h=='C'?'C':(pageNo%2?'R':'L')),p=placeXY(W,H,m,k,it.w,it.h);
+    if(used[k]){const u=used[k];p.y=k[0]=='T'?u.y+u.h+3:u.y-it.h-3}
+    out.push({c:it.c,...p,w:it.w,h:it.h});
+  }
+  return out;
+}
+async function brandExport(doc,cfg,progress){
+  const src=await loadLib(doc.buf),emb=embedder(src),cache=new Map();
+  const numItem=n=>{if(!cache.has(n))cache.set(n,textItem(String(n),cfg.num.size,cfg.num.c));return cache.get(n)};
+  for(let i=1;i<=doc.n;i++){
+    if(progress&&i%10==1){progress(i);await tick()}
+    const {W,H,toPdf}=await pageView(doc,i),page=src.getPage(i-1);
+    for(const r of brandLayout(W,H,cfg,i,numItem))drawImg(page,toPdf,await emb(r.c),r.x,r.y,r.w,r.h);
+  }
+  return src.save();
+}
+async function pageBase(pdf,p,w){
+  const pg=await pdf.getPage(p),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:w/v.width}),c=document.createElement('canvas');
+  c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:x,viewport:vp}).promise;
+  return {c,W:v.width,H:v.height};
+}
+function mountBrand(root){
+  const slotsHtml=SLOTS.map(([k,n])=>`<div class="slot" data-k="${k}"><h4>${n}</h4>
+    <select class="st" aria-label="${n}"><option value="">— Τίποτα —</option><option value="t">Κείμενο</option><option value="i">Εικόνα</option></select>
+    <div class="sub tx" hidden><input type="text" class="stx" maxlength="80" placeholder="Γράψε το κείμενο" aria-label="Κείμενο (${n})"><label>Μέγεθος (pt)<input type="number" class="ssz" value="11" min="4" max="72"></label><label>Χρώμα<input type="color" class="sco" value="#000000"></label></div>
+    <div class="sub im" hidden><input type="file" class="sfl" accept="image/*" aria-label="Εικόνα (${n})"><label>Μέγιστη διάσταση (mm)<input type="number" class="ssi" value="18" min="3" max="150"></label></div>
+  </div>`).join('');
+  root.innerHTML=`<p class="lead">Ανέβασε ένα PDF και βάλε λογότυπο (εικόνα ή μικρό κείμενο) σε όποιες από τις έξι θέσεις θέλεις, και/ή αρίθμηση σελίδων. Ό,τι ορίσεις εφαρμόζεται σε όλες τις σελίδες.</p><div class="dz"></div>
+  <div class="work" hidden>
+    <div class="info"></div>
+    <label>Λογότυπα / κείμενα</label>
+    <div class="slots">${slotsHtml}</div>
+    <div class="opts"><label>Απόσταση από την άκρη (mm)<input type="number" class="mg" value="10" min="0" max="60" style="width:80px"></label></div>
+    <label>Αρίθμηση σελίδων</label>
+    <div class="opts"><label><input type="checkbox" class="non"> Να μπει αρίθμηση</label></div>
+    <div class="nopts" hidden>
+      <div class="opts">
+        <label>Θέση <select class="nv"><option value="B">Κάτω</option><option value="T">Πάνω</option></select></label>
+        <label>Στοίχιση <select class="nh"><option value="C">Κέντρο</option><option value="S">Πλάι</option></select></label>
+        <label>Μέγεθος (pt) <input type="number" class="nsz" value="11" min="4" max="72" style="width:80px"></label>
+        <label>Χρώμα <input type="color" class="nco" value="#000000"></label>
+      </div>
+      <div class="hint nhint"></div>
     </div>
+    <div class="hint">Προεπισκόπηση (οι δύο πρώτες σελίδες):</div>
+    <div class="pv"></div>
+    <div class="bar"><button class="btn go">Εφαρμογή & Λήψη</button></div>
+  </div><div class="status"></div>`;
+  const work=$('.work',root),imgs={};let doc,bases=[],timer;
+  function cfgNow(){
+    const items={};let error=null;
+    for(const s of $$('.slot',root)){
+      const k=s.dataset.k,t=$('.st',s).value;if(!t)continue;
+      const name=SLOTS.find(x=>x[0]==k)[1];
+      if(t=='t'){
+        const tx=$('.stx',s).value.trim();
+        if(!tx){error=error||`Γράψε το κείμενο για τη θέση «${name}».`;continue}
+        items[k]=textItem(tx,numVal($('.ssz',s),11),$('.sco',s).value);
+      }else{
+        const c=imgs[k];
+        if(!c){error=error||`Διάλεξε εικόνα για τη θέση «${name}».`;continue}
+        const q=mm(numVal($('.ssi',s),18))/Math.max(c.width,c.height);
+        items[k]={c,w:c.width*q,h:c.height*q};
+      }
+    }
+    const num=$('.non',root).checked?{v:$('.nv',root).value,h:$('.nh',root).value,size:numVal($('.nsz',root),11),c:$('.nco',root).value}:null;
+    return {cfg:{items,num,margin:numVal($('.mg',root),10)},error};
+  }
+  function hint(){
+    const side=$('.nh',root).value=='S';
+    $('.nhint',root).textContent=(side
+      ?'«Πλάι»: οι μονές σελίδες παίρνουν τον αριθμό στη δεξιά γωνία και οι ζυγές στην αριστερή (1 δεξιά, 2 αριστερά, 3 δεξιά κ.ο.κ.).'
+      :'«Κέντρο»: ο αριθμός μπαίνει στο κέντρο κάθε σελίδας.')
+      +' Αν στην ίδια θέση υπάρχει και λογότυπο, ο αριθμός μετακινείται λίγο προς τα μέσα ώστε να μην επικαλύπτονται.';
+  }
+  function preview(){
+    if(!doc)return;
+    const {cfg}=cfgNow(),host=$('.pv',root),cache=new Map();
+    const ni=n=>{if(!cache.has(n))cache.set(n,textItem(String(n),cfg.num.size,cfg.num.c));return cache.get(n)};
+    host.innerHTML='';
+    bases.forEach((b,i)=>{
+      const c=document.createElement('canvas');c.width=b.c.width;c.height=b.c.height;
+      const x=c.getContext('2d');x.drawImage(b.c,0,0);
+      const k=c.width/b.W;
+      for(const r of brandLayout(b.W,b.H,cfg,i+1,ni))x.drawImage(r.c,r.x*k,r.y*k,r.w*k,r.h*k);
+      c.setAttribute('role','img');c.setAttribute('aria-label',`Προεπισκόπηση σελίδας ${i+1}`);
+      host.append(c);
+    });
+  }
+  const schedule=()=>{clearTimeout(timer);timer=setTimeout(preview,100)};
+  work.addEventListener('input',schedule);
+  work.addEventListener('change',async e=>{
+    const t=e.target;
+    if(t.classList.contains('st')){const s=t.closest('.slot');$('.tx',s).hidden=t.value!='t';$('.im',s).hidden=t.value!='i'}
+    if(t.classList.contains('sfl')){
+      const k=t.closest('.slot').dataset.k;
+      if(t.files[0]){try{imgs[k]=await loadImg(t.files[0]);say(root,'')}catch(err){delete imgs[k];say(root,err.message,'error')}}
+      else delete imgs[k];
+    }
+    if(t.classList.contains('non'))$('.nopts',root).hidden=!t.checked;
+    hint();schedule();
+  });
+  $('.dz',root).replaceWith(drop('Επίλεξε αρχείο PDF',false,async([f])=>{
+    try{
+      say(root,'Φόρτωση...');doc=await openPdf(f);bases=[];
+      for(let p=1;p<=Math.min(2,doc.n);p++)bases.push(await pageBase(doc.pdf,p,320));
+      work.hidden=false;$('.info',root).textContent=`${f.name} (${doc.n} σελίδες)`;
+      say(root,'');hint();preview();
+    }catch(e){say(root,'Το αρχείο δεν είναι έγκυρο PDF.','error')}
+  }));
+  const go=$('.go',root);
+  go.onclick=async()=>{
+    const {cfg,error}=cfgNow();
+    if(error)return say(root,error,'error');
+    if(!Object.keys(cfg.items).length&&!cfg.num)return say(root,'Δεν έχεις ορίσει ούτε λογότυπο ούτε αρίθμηση.','error');
+    go.disabled=true;
+    try{
+      const out=await brandExport(doc,cfg,i=>say(root,`Σελίδα ${i} από ${doc.n}...`));
+      save(out,`${doc.name}-stamped.pdf`,'application/pdf');
+      say(root,`Έτοιμο: ενημερώθηκαν ${doc.n} σελίδες.`,'ok');
+    }catch(e){say(root,'Προέκυψε σφάλμα: '+e.message,'error')}
+    go.disabled=false;
+  };
+}
 
-    <script>
-        // Make PDF-LIB available
-        const { PDFDocument } = PDFLib;
+/* ---------- 7. Γράψιμο & σβήσιμο ---------- */
+/* Αντικείμενα (συντεταγμένες σε pt, όπως φαίνεται η σελίδα):
+   {t:'text',x,y,text,size,c} · {t:'pen',c,w,p:[[x,y],…]} · {t:'erase',c,x,y,w,h} */
+function paintObjects(ctx,objs){
+  for(const o of objs){
+    if(o.t=='erase'){ctx.fillStyle=o.c;ctx.fillRect(o.x,o.y,o.w,o.h)}
+    else if(o.t=='pen'){
+      ctx.strokeStyle=o.c;ctx.lineWidth=o.w;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();
+      const p=o.p;ctx.moveTo(p[0][0],p[0][1]);
+      if(p.length==1)ctx.lineTo(p[0][0]+.01,p[0][1]);else for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);
+      ctx.stroke();
+    }else if(o.t=='text')drawText(ctx,o);
+  }
+}
+async function annotExport(doc,ann,pages,flat,progress){
+  const src=await loadLib(doc.buf),emb=embedder(src),L=PDFLib;
+  for(const p of pages){
+    if(progress){progress(p);await tick()}
+    const {pg,W,H,toPdf}=await pageView(doc,p),objs=ann[p];
+    if(flat&&objs.some(o=>o.t=='erase')){
+      /* Οριστική διαγραφή: η σελίδα γίνεται εικόνα με όλες τις αλλαγές «ψημένες» μέσα της */
+      const v3=pg.getViewport({scale:3}),c=document.createElement('canvas');
+      c.width=Math.ceil(v3.width);c.height=Math.ceil(v3.height);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+      await pg.render({canvasContext:x,viewport:v3}).promise;
+      x.setTransform(c.width/W,0,0,c.height/H,0,0);paintObjects(x,objs);
+      const img=await src.embedJpg(await (await blobOf(c,'image/jpeg',.92)).arrayBuffer());
+      src.removePage(p-1);
+      src.insertPage(p-1,[W,H]).drawImage(img,{x:0,y:0,width:W,height:H});
+      continue;
+    }
+    const page=src.getPage(p-1);
+    for(const o of objs){
+      if(o.t=='erase'){
+        const [ax,ay]=toPdf(o.x,o.y),[bx,by]=toPdf(o.x+o.w,o.y+o.h);
+        page.drawRectangle({x:Math.min(ax,bx),y:Math.min(ay,by),width:Math.abs(bx-ax),height:Math.abs(by-ay),color:hexRgb(o.c),borderWidth:0});
+      }else if(o.t=='pen'){
+        const pts=o.p.length==1?[o.p[0],[o.p[0][0]+.01,o.p[0][1]]]:o.p;
+        const ops=[L.pushGraphicsState(),L.setLineWidth(o.w),L.setLineCap(L.LineCapStyle.Round),L.setLineJoin(L.LineJoinStyle.Round),L.setStrokingColor(hexRgb(o.c))];
+        pts.forEach(([x,y],i)=>{const [a,b]=toPdf(x,y);ops.push(i?L.lineTo(a,b):L.moveTo(a,b))});
+        ops.push(L.stroke(),L.popGraphicsState());
+        page.pushOperators(...ops);
+      }else{
+        const it=textItem(o.text,o.size,o.c);
+        drawImg(page,toPdf,await emb(it.c),o.x,o.y,it.w,it.h);
+      }
+    }
+  }
+  return src.save();
+}
+function mountAnnotate(root){
+  root.innerHTML=`<p class="lead">Ανέβασε ένα PDF και γράψε ή ζωγράφισε πάνω του, ή σβήσε τμήματα της σελίδας. Κάθε αλλαγή μπορεί να αναιρεθεί.</p><div class="dz"></div>
+  <div class="work" hidden>
+    <div class="info"></div>
+    <div class="tb">
+      <div class="seg" role="group" aria-label="Εργαλείο"><button data-t="text" class="on" aria-pressed="true">Κείμενο</button><button data-t="pen" aria-pressed="false">Πένα</button><button data-t="erase" aria-pressed="false">Σβήσιμο</button></div>
+      <label>Χρώμα <input type="color" class="col"></label>
+      <label class="szl">Μέγεθος <input type="range" class="sz"><output class="szo"></output></label>
+      <span class="grow"></span>
+      <button class="btn ghost undo" disabled>↶ Αναίρεση</button><button class="btn ghost redo" disabled>↷ Επανάληψη</button>
+    </div>
+    <div class="tb">
+      <button class="btn ghost prev" aria-label="Προηγούμενη σελίδα">◀</button>
+      <label>Σελίδα <input type="number" class="pn" min="1" value="1"><span class="pt"></span></label>
+      <button class="btn ghost next" aria-label="Επόμενη σελίδα">▶</button>
+      <span class="grow"></span>
+      <button class="btn ghost zo" aria-label="Σμίκρυνση">−</button><span class="zl">100%</span><button class="btn ghost zi" aria-label="Μεγέθυνση">+</button>
+    </div>
+    <div class="hint th"></div>
+    <div class="view" tabindex="0"><div class="pgw"><canvas class="base"></canvas><canvas class="ov"></canvas></div></div>
+    <div class="opts"><label><input type="checkbox" class="flat"> Οριστική διαγραφή όσων σβήνονται</label></div>
+    <div class="hint">Χωρίς αυτή την επιλογή, το σβήσιμο καλύπτει την περιοχή με χρώμα, αλλά το κείμενο από κάτω παραμένει μέσα στο αρχείο. Με αυτήν, οι σελίδες που έχουν σβήσιμο μετατρέπονται σε εικόνα και το περιεχόμενο χάνεται οριστικά (σε αυτές τις σελίδες δεν επιλέγεται πια κείμενο).</div>
+    <div class="bar"><button class="btn go">Αποθήκευση PDF</button></div>
+  </div><div class="status"></div>`;
+  const HINTS={
+    text:'Κάνε κλικ πάνω στη σελίδα και γράψε. Για να ολοκληρωθεί, κάνε κλικ αλλού ή πάτα Ctrl+Enter· το Esc ακυρώνει.',
+    pen:'Κράτα πατημένο το κλικ (ή το δάχτυλο) και ζωγράφισε πάνω στη σελίδα.',
+    erase:'Σύρε ένα ορθογώνιο πάνω στο τμήμα που θέλεις να σβήσεις. Διάλεξε χρώμα που να ταιριάζει με το φόντο της σελίδας.'};
+  const work=$('.work',root),V=$('.view',root),wrap=$('.pgw',root),base=$('.base',root),ov=$('.ov',root);
+  const colors={text:'#d32f2f',pen:'#d32f2f',erase:'#ffffff'},sizes={text:16,pen:2.5},rng={text:[8,72,1],pen:[.5,20,.5]};
+  const ZS=[.5,.75,1,1.25,1.5,2,3];
+  let doc,pg,cur=1,zi=2,tool='text',W=1,H=1,ann={},hist=[],redo=[],editor=null,draft=null,wasEditing=false,task=null,seq=0,lastW=0;
 
-        // --- Tab Navigation Logic ---
-        function openTab(evt, tabName) {
-            let i, tabcontent, tablinks;
-            tabcontent = document.getElementsByClassName("tab-content");
-            for (i = 0; i < tabcontent.length; i++) {
-                tabcontent[i].style.display = "none";
-            }
-            tablinks = document.getElementsByClassName("tab-link");
-            for (i = 0; i < tablinks.length; i++) {
-                tablinks[i].className = tablinks[i].className.replace(" active", "");
-            }
-            document.getElementById(tabName).style.display = "block";
-            evt.currentTarget.className += " active";
-        }
-        // Set default active tab on load
-        document.querySelector('.tab-link.active').click();
+  const cs=()=>Math.max(.1,Math.min(2,(V.clientWidth-24)/W))*ZS[zi];
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const pt=e=>{const r=ov.getBoundingClientRect();return [clamp((e.clientX-r.left)*W/r.width,0,W),clamp((e.clientY-r.top)*H/r.height,0,H)]};
 
+  function syncTool(){
+    $$('.seg button',root).forEach(b=>{const on=b.dataset.t==tool;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    $('.col',root).value=colors[tool];
+    $('.szl',root).hidden=tool=='erase';
+    if(tool!='erase'){const [mn,mx,st]=rng[tool],r=$('.sz',root);r.min=mn;r.max=mx;r.step=st;r.value=sizes[tool];$('.szo',root).textContent=sizes[tool]+' pt'}
+    $('.th',root).textContent=HINTS[tool]+' (Αναίρεση: Ctrl+Z)';
+    ov.classList.toggle('draw',tool!='text');
+  }
+  const syncHist=()=>{$('.undo',root).disabled=!hist.length;$('.redo',root).disabled=!redo.length};
 
-        // --- Core Imposition Algorithm ---
-        /**
-         * Generates the page sequence based on the specified imposition algorithm.
-         * @param {number} n - The total number of pages.
-         * @param {string} format - 'string' or 'array'.
-         * @returns {string|number[]|null} - The sequence or null for invalid input.
-         */
-        function generateSequence(n, format = 'string') {
-            if (isNaN(n) || n <= 0 || !Number.isInteger(n)) {
-                return null;
-            }
+  function paint(){
+    const x=ov.getContext('2d'),k=ov.width/W;
+    x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,ov.width,ov.height);x.setTransform(k,0,0,k,0,0);
+    paintObjects(x,ann[cur]||[]);
+    if(draft){
+      if(draft.t=='erase'){
+        x.fillStyle=draft.c;x.fillRect(draft.x,draft.y,draft.w,draft.h);
+        x.strokeStyle='#7c9cff';x.lineWidth=1.5/k;x.setLineDash([5/k,3/k]);x.strokeRect(draft.x,draft.y,draft.w,draft.h);x.setLineDash([]);
+      }else paintObjects(x,[draft]);
+    }
+  }
+  async function renderBase(){
+    const my=++seq;
+    if(task){task.cancel();try{await task.promise}catch(e){}}
+    if(my!==seq)return;
+    const s=cs(),d=Math.min(window.devicePixelRatio||1,2),k=Math.min(s*d,6000/Math.max(W,H));
+    wrap.style.width=W*s+'px';wrap.style.height=H*s+'px';
+    base.width=ov.width=Math.ceil(W*k);base.height=ov.height=Math.ceil(H*k);
+    const x=base.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,base.width,base.height);
+    task=pg.render({canvasContext:x,viewport:pg.getViewport({scale:k})});
+    try{await task.promise}catch(e){if(!e||e.name!=='RenderingCancelledException')throw e}
+    paint();
+  }
+  async function show(p){
+    commit();cur=p;pg=await doc.pdf.getPage(p);
+    const v=pg.getViewport({scale:1});W=v.width;H=v.height;
+    $('.pn',root).value=p;await renderBase();
+  }
 
-            const result = [];
-            const m = Math.floor(n / 2);
-            let k = 0;
+  /* Κείμενο */
+  function openEditor(x,y){
+    const s=cs(),ta=document.createElement('textarea'),o={size:sizes.text,c:colors.text};
+    ta.className='ted';ta.spellcheck=false;ta.rows=1;ta.wrap='off';
+    ta.style.cssText=`left:${x*s}px;top:${y*s}px;font-size:${o.size*s}px;color:${o.c}`;
+    const fit=()=>{const m=measure({text:ta.value||' ',size:o.size});ta.style.width=Math.max(40,m.w*s+14)+'px';ta.style.height=(m.h*s+2)+'px'};
+    ta.oninput=fit;fit();
+    ta.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.key=='Escape'){ta.value='';ta.blur()}
+      else if(e.key=='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();ta.blur()}
+    };
+    ta.onblur=commit;
+    wrap.append(ta);editor={ta,x,y,p:cur,...o};ta.focus();
+  }
+  function commit(){
+    if(!editor)return;
+    const e=editor;editor=null;
+    const t=e.ta.value.replace(/\s+$/,'');
+    if(e.ta.isConnected)e.ta.remove();
+    if(t.trim())push({t:'text',x:e.x,y:e.y,text:t,size:e.size,c:e.c},e.p);
+  }
 
-            while (result.length < n) {
-                const p1 = 2 * k + 1;
-                const p4 = 2 * k + 2;
-                const p2 = m + 2 * k + 1;
-                const p3 = m + 2 * k + 2;
-                
-                let pagesAddedInThisLoop = 0;
+  /* Ιστορικό αλλαγών */
+  function push(o,p=cur){
+    (ann[p]||(ann[p]=[])).push(o);hist.push({p,o});redo.length=0;syncHist();
+    if(p==cur)paint();
+  }
+  async function doUndo(){
+    commit();const h=hist.pop();if(!h)return;
+    const a=ann[h.p];a.splice(a.indexOf(h.o),1);redo.push(h);syncHist();
+    h.p==cur?paint():await show(h.p);
+  }
+  async function doRedo(){
+    commit();const h=redo.pop();if(!h)return;
+    (ann[h.p]||(ann[h.p]=[])).push(h.o);hist.push(h);syncHist();
+    h.p==cur?paint():await show(h.p);
+  }
+  $('.undo',root).onclick=doUndo;$('.redo',root).onclick=doRedo;
+  work.addEventListener('keydown',e=>{
+    if(e.target.matches('textarea,input'))return;
+    if((e.ctrlKey||e.metaKey)&&!e.altKey){
+      if(e.code=='KeyZ'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
+      else if(e.code=='KeyY'){e.preventDefault();doRedo()}
+    }
+  });
 
-                if (p1 <= m && result.length < n) { result.push(p1); pagesAddedInThisLoop++; }
-                if (p2 <= n && result.length < n) { result.push(p2); pagesAddedInThisLoop++; }
-                if (p3 <= n && result.length < n) { result.push(p3); pagesAddedInThisLoop++; }
-                if (p4 <= m && result.length < n) { result.push(p4); pagesAddedInThisLoop++; }
+  /* Δείκτης: πένα και σβήσιμο με σύρσιμο, κείμενο με κλικ */
+  ov.onpointerdown=e=>{
+    if(e.button>0)return;
+    if(tool=='text'){wasEditing=!!editor;return}
+    e.preventDefault();V.focus({preventScroll:true});ov.setPointerCapture(e.pointerId);
+    const [x,y]=pt(e);
+    draft=tool=='pen'?{t:'pen',c:colors.pen,w:sizes.pen,p:[[x,y]]}:{t:'erase',c:colors.erase,x,y,w:0,h:0,x0:x,y0:y};
+    paint();
+  };
+  ov.onpointermove=e=>{
+    if(!draft)return;
+    for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e])){
+      const [x,y]=pt(ev);
+      if(draft.t=='pen'){const l=draft.p[draft.p.length-1];if(Math.hypot(x-l[0],y-l[1])>=.4)draft.p.push([x,y])}
+      else{draft.x=Math.min(x,draft.x0);draft.y=Math.min(y,draft.y0);draft.w=Math.abs(x-draft.x0);draft.h=Math.abs(y-draft.y0)}
+    }
+    paint();
+  };
+  ov.onpointerup=ov.onpointercancel=()=>{
+    if(!draft)return;
+    const d=draft;draft=null;
+    if(d.t=='erase'){if(d.w<2||d.h<2)return paint();delete d.x0;delete d.y0}
+    push(d);
+  };
+  ov.onclick=e=>{
+    if(tool!='text')return;
+    if(wasEditing){wasEditing=false;return}
+    const [x,y]=pt(e);openEditor(x,y);
+  };
 
-                if (pagesAddedInThisLoop === 0) break;
-                k++;
-            }
+  /* Γραμμή εργαλείων */
+  $$('.seg button',root).forEach(b=>b.onclick=()=>{commit();tool=b.dataset.t;syncTool()});
+  $('.col',root).oninput=e=>{colors[tool]=e.target.value};
+  $('.sz',root).oninput=e=>{sizes[tool]=+e.target.value;$('.szo',root).textContent=sizes[tool]+' pt'};
+  const goPage=p=>{if(!doc||!Number.isFinite(p))return;p=clamp(Math.round(p),1,doc.n);$('.pn',root).value=p;if(p!=cur)show(p)};
+  $('.prev',root).onclick=()=>goPage(cur-1);
+  $('.next',root).onclick=()=>goPage(cur+1);
+  $('.pn',root).onchange=e=>goPage(parseInt(e.target.value,10));
+  const zoomTo=i=>{if(!doc)return;zi=clamp(i,0,ZS.length-1);$('.zl',root).textContent=Math.round(ZS[zi]*100)+'%';commit();renderBase()};
+  $('.zo',root).onclick=()=>zoomTo(zi-1);
+  $('.zi',root).onclick=()=>zoomTo(zi+1);
+  new ResizeObserver(()=>{
+    if(!doc||!V.clientWidth||V.clientWidth===lastW)return;
+    lastW=V.clientWidth;commit();renderBase();
+  }).observe(V);
 
-            return format === 'array' ? result : result.join(', ');
-        }
+  $('.dz',root).replaceWith(drop('Επίλεξε αρχείο PDF',false,async([f])=>{
+    try{
+      say(root,'Φόρτωση...');doc=await openPdf(f);
+      commit();ann={};hist=[];redo=[];draft=null;
+      $('.work',root).hidden=false;$('.info',root).textContent=`${f.name} (${doc.n} σελίδες)`;
+      $('.pn',root).max=doc.n;$('.pt',root).textContent=' / '+doc.n;
+      syncTool();syncHist();lastW=V.clientWidth;await show(1);say(root,'');
+    }catch(e){say(root,'Το αρχείο δεν είναι έγκυρο PDF.','error')}
+  }));
+  const go=$('.go',root);
+  go.onclick=async()=>{
+    commit();
+    const pages=Object.keys(ann).map(Number).filter(p=>ann[p].length).sort(cmp);
+    if(!pages.length)return say(root,'Δεν έχεις κάνει ακόμα καμία αλλαγή.','error');
+    go.disabled=true;
+    try{
+      const out=await annotExport(doc,ann,pages,$('.flat',root).checked,p=>say(root,`Σελίδα ${p}...`));
+      save(out,`${doc.name}-edited.pdf`,'application/pdf');
+      say(root,`Έτοιμο: αποθηκεύτηκαν αλλαγές σε ${pages.length} ${pages.length==1?'σελίδα':'σελίδες'}.`,'ok');
+    }catch(e){say(root,'Προέκυψε σφάλμα: '+e.message,'error')}
+    go.disabled=false;
+  };
+}
 
+/* ---------- Αρχική & σχίσιμο ---------- */
+const TOOLS=[
+ {id:'reorder',title:'Αναδιάταξη για εκτύπωση',desc:'Βάζει τις σελίδες σε σειρά, ώστε να εκτυπώσεις δύο ανά φύλλο και να κόψεις το πακέτο στη μέση.',mount:mountReorder,
+  icon:'<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>'},
+ {id:'merge',title:'Συγχώνευση',desc:'Ενώνει πολλά PDF σε ένα, με τη σειρά που θα ορίσεις.',mount:mountMerge,
+  icon:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM7 10v2a2 2 0 002 2h6a2 2 0 002-2v-2M12 14v6M12 20l-3-3M12 20l3-3"/>'},
+ {id:'split',title:'Διαχωρισμός',desc:'Σπάει ένα PDF σε περισσότερα: ανά Ν σελίδες, σε Ν κομμάτια ή με δικά σου όρια.',mount:mountSplit,
+  icon:'<path d="M6 3h8l4 4v14H6z"/><path d="M3 12h18" stroke-dasharray="3 3"/>'},
+ {id:'cut',title:'Αποκοπή σελίδων',desc:'Κρατάει μόνο τις σελίδες που διαλέγεις και αφήνει έξω τις υπόλοιπες.',mount:mountCut,
+  icon:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1L20 20M8.1 15.9L20 4"/>'},
+ {id:'images',title:'Εξαγωγή εικόνων',desc:'Μετατρέπει τις σελίδες που θα επιλέξεις σε εικόνες PNG ή JPEG.',mount:mountImages,
+  icon:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/>'},
+ {id:'brand',title:'Λογότυπο & αρίθμηση',desc:'Βάζει λογότυπο ή κείμενο στις γωνίες και στο κέντρο κάθε σελίδας, και αριθμεί τις σελίδες.',mount:mountBrand,
+  icon:'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 7h3M14 7h2M10 17h4"/>'},
+ {id:'annotate',title:'Γράψιμο & σβήσιμο',desc:'Γράφεις κείμενο, ζωγραφίζεις με πένα ή σβήνεις τμήματα σελίδων, με δυνατότητα αναίρεσης.',mount:mountAnnotate,
+  icon:'<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>'}
+];
+$('.tools').append(...TOOLS.map(t=>el(`<button class="tool" data-id="${t.id}"><span class="ic"><svg viewBox="0 0 24 24">${t.icon}</svg></span><strong>${t.title}</strong><span>${t.desc}</span></button>`)));
+$('.tools').onclick=e=>{const b=e.target.closest('.tool');if(b)openTool(b.dataset.id)};
 
-        // --- Tab 1: Number Generator Logic ---
-        const pageCountInput = document.getElementById('page-count');
-        const calculateBtn = document.getElementById('calculate-btn');
-        const outputTextarea = document.getElementById('output');
-
-        function handleCalculation() {
-            const n = parseInt(pageCountInput.value, 10);
-            const sequence = generateSequence(n, 'string');
-            outputTextarea.value = sequence !== null ? sequence : "Σφάλμα: Δώστε έγκυρο θετικό ακέραιο αριθμό.";
-        }
-
-        calculateBtn.addEventListener('click', handleCalculation);
-        pageCountInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); handleCalculation(); }
-        });
-
-
-        // --- Tab 2: PDF Processor Logic ---
-        const pdfUploadInput = document.getElementById('pdf-upload');
-        const processPdfBtn = document.getElementById('process-pdf-btn');
-        const pdfStatus = document.getElementById('pdf-status');
-
-        async function handlePdfProcessing() {
-            const file = pdfUploadInput.files[0];
-            if (!file) {
-                updateStatus('Παρακαλώ επιλέξτε ένα αρχείο PDF.', 'error');
-                return;
-            }
-
-            processPdfBtn.disabled = true;
-            updateStatus('Επεξεργασία σε εξέλιξη, παρακαλώ περιμένετε...', 'processing');
-
-            try {
-                const arrayBuffer = await file.arrayBuffer();
-                const pdfDoc = await PDFDocument.load(arrayBuffer);
-                const n = pdfDoc.getPageCount();
-
-                const newSequence = generateSequence(n, 'array');
-                if (newSequence === null) {
-                    throw new Error('Δεν ήταν δυνατή η δημιουργία ακολουθίας.');
-                }
-                
-                // pdf-lib uses 0-based indices
-                const pageIndices = newSequence.map(p => p - 1);
-
-                const newPdfDoc = await PDFDocument.create();
-                const copiedPages = await newPdfDoc.copyPages(pdfDoc, pageIndices);
-                copiedPages.forEach(page => newPdfDoc.addPage(page));
-
-                const pdfBytes = await newPdfDoc.save();
-
-                // Trigger download
-                download(pdfBytes, `reordered_${file.name}`, 'application/pdf');
-                
-                updateStatus(`Επιτυχής αναδιάταξη! Το αρχείο ${n} σελίδων είναι έτοιμο για λήψη.`, 'success');
-
-            } catch (err) {
-                console.error(err);
-                updateStatus(`Προέκυψε σφάλμα: ${err.message}`, 'error');
-            } finally {
-                processPdfBtn.disabled = false;
-            }
-        }
-        
-        function updateStatus(message, type) {
-            pdfStatus.textContent = message;
-            pdfStatus.className = type; // 'success', 'error', 'processing'
-        }
-
-        function download(bytes, name, mimeType) {
-            const blob = new Blob([bytes], { type: mimeType });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = name;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(link.href);
-        }
-
-        processPdfBtn.addEventListener('click', handlePdfProcessing);
-
-    </script>
-
+function openTool(id){
+  const t=TOOLS.find(x=>x.id===id),home=$('#home'),body=$('#toolBody');
+  $('#toolTitle').textContent=t.title;body.innerHTML='';t.mount(body);
+  $$('.status',body).forEach(s=>{s.setAttribute('role','status');s.setAttribute('aria-live','polite')});
+  const zz=[...Array(13)].map((_,i)=>`${50+(i&&i<12?(i%2?-1.6:1.6):0)}% ${(i*100/12).toFixed(2)}%`).join(',');
+  const tear=el('<div class="tear"><div class="half L"></div><div class="half R"></div></div>');
+  tear.style.setProperty('--cl',`polygon(0 0,${zz},0 100%)`);
+  tear.style.setProperty('--cr',`polygon(100% 0,${zz},100% 100%)`);
+  $$('.half',tear).forEach(h=>{const c=home.cloneNode(true);c.removeAttribute('id');c.inert=true;c.style.pointerEvents='none';h.append(c)});
+  document.body.append(tear);
+  home.hidden=true;$('#tool').hidden=false;window.scrollTo(0,0);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>tear.classList.add('go')));
+  setTimeout(()=>tear.remove(),1000);
+}
+$('#allTools').onclick=()=>{$('#tool').hidden=true;$('#home').hidden=false;window.scrollTo(0,0)};
+</script>
 </body>
 </html>
