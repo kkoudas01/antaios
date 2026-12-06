@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Καθαρισμός κρυφών χαρακτήρων</title>
+<style>
+:root{
+  --bg:#14171c; --panel:#1c2027; --line:#5b6674; --text:#eef1f5; --muted:#b9c1cd;
+  --blue:#56B4E9; --orange:#E69F00; --ink:#0b1118;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.6;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+  padding:1rem 1rem 4rem}
+main{max-width:1100px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.2rem;margin-bottom:1.2rem}
+h1{font-size:1.5rem;line-height:1.25;margin:0;font-weight:650}
+h2{font-size:1.1rem;margin:0 0 .5rem;font-weight:650}
+p{margin:.3rem 0 .8rem;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.45rem 1rem;
+  font:inherit;font-weight:600;color:var(--text);background:transparent;border:2px solid var(--line);
+  border-radius:8px;cursor:pointer;text-decoration:none}
+.btn:hover:not(:disabled){border-color:var(--text)}
+.btn.main{background:var(--blue);border-color:var(--blue);color:var(--ink)}
+.btn.main:hover:not(:disabled){background:#7cc6f0;border-color:#7cc6f0}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:1rem}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1rem}
+textarea{width:100%;min-height:270px;resize:vertical;background:var(--bg);color:var(--text);
+  border:2px solid var(--line);border-radius:8px;padding:.7rem;font:.95rem/1.55 ui-monospace,Consolas,"DejaVu Sans Mono",monospace;
+  tab-size:4;font-variant-ligatures:none}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem;align-items:center}
+.fname{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+details{margin:1rem 0}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.opts{display:grid;gap:.2rem}
+.opts label{display:flex;gap:.6rem;align-items:flex-start;padding:.3rem 0}
+.opts input{width:1.3rem;height:1.3rem;margin-top:.2rem;accent-color:var(--blue);flex:none}
+#msg{margin:1rem 0 0;padding:.8rem 1rem;border-left:6px solid var(--blue);background:var(--panel);
+  border-radius:0 8px 8px 0;color:var(--text)}
+#msg[hidden],#report[hidden],#preview[hidden]{display:none}
+#flash{color:var(--muted);font-size:.9rem}
+.scroll{overflow-x:auto;margin-top:.6rem}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+code{font-family:ui-monospace,Consolas,monospace}
+#view{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;background:var(--bg);border:2px solid var(--line);
+  border-radius:8px;padding:.7rem;max-height:60vh;overflow:auto;font:.95rem/1.8 ui-monospace,Consolas,"DejaVu Sans Mono",monospace}
+.del,.rep{border-radius:4px;padding:0 .2em;color:#000;font-weight:600}
+.del{background:var(--orange);border:2px solid #000;outline:2px solid var(--orange);font-size:.8em}
+.rep{background:var(--blue);border-bottom:3px dashed #000}
+.key{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;margin-bottom:.6rem;font-size:.95rem}
+.sig{position:fixed;right:.9rem;bottom:.6rem;font-size:.95rem;color:#aab3bf;background:rgba(20,23,28,.9);
+  padding:.1rem .55rem;border-radius:6px;pointer-events:none}
+@media (max-width:520px){html{font-size:16px}h1{font-size:1.25rem}.btn{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="btn" href="index.html" aria-label="Επιστροφή στην αρχική σελίδα">← Αρχική</a>
+  <h1>Καθαρισμός κρυφών χαρακτήρων</h1>
+</header>
+<p>Επικολλήστε κείμενο ή ανεβάστε αρχείο .txt. Οι αόρατοι χαρακτήρες διαγράφονται, οι παραπλανητικοί αντικαθίστανται με τους συνήθεις. Εσοχές, κενά, αριθμοί και εισαγωγικά «» μένουν ως έχουν.</p>
+
+<div class="grid">
+  <section class="box">
+    <h2><label for="in">Αρχικό κείμενο</label></h2>
+    <textarea id="in" spellcheck="false" placeholder="Επικολλήστε εδώ το κείμενο…"></textarea>
+    <div class="row">
+      <label class="btn" for="file" tabindex="0" id="fbtn">Επιλογή αρχείου .txt</label>
+      <input type="file" id="file" accept=".txt,text/plain" hidden>
+      <button class="btn main" id="go" type="button">Καθαρισμός</button>
+      <button class="btn" id="clr" type="button">Εκκαθάριση</button>
+    </div>
+    <div class="fname" id="fname"></div>
+  </section>
+
+  <section class="box">
+    <h2><label for="out">Καθαρισμένο κείμενο</label></h2>
+    <textarea id="out" readonly spellcheck="false" placeholder="Το αποτέλεσμα θα εμφανιστεί εδώ."></textarea>
+    <div class="row">
+      <button class="btn" id="copy" type="button" disabled>Αντιγραφή</button>
+      <button class="btn" id="save" type="button" disabled>Αποθήκευση ως .txt</button>
+      <button class="btn" id="prev" type="button" disabled aria-expanded="false" aria-controls="preview">Προβολή</button>
+      <span id="flash" role="status"></span>
+    </div>
+  </section>
+</div>
+
+<details>
+  <summary>Ρυθμίσεις: τι θα καθαριστεί</summary>
+  <div class="opts">
+    <label><input type="checkbox" data-cat="hid" checked><span>Διαγραφή κρυφών/ελεγκτικών χαρακτήρων (U+00AD, U+180E, U+200B–200F, U+202A–202E, U+2060–206F, U+FE00–FE0F, U+FEFF)</span></label>
+    <label><input type="checkbox" data-cat="ws" checked><span>Ειδικά κενά → κανονικό κενό (U+00A0, U+1680, U+2000–200A, U+202F, U+205F, U+3000)</span></label>
+    <label><input type="checkbox" data-cat="dash" checked><span>Παύλες και γραμμές → «-» (U+2012–2015, U+2212)</span></label>
+    <label><input type="checkbox" data-cat="quote" checked><span>Έξυπνα εισαγωγικά → ASCII ' και " (U+2018–201F, U+2032–2036). Τα « » δεν πειράζονται.</span></label>
+    <label><input type="checkbox" data-cat="misc" checked><span>Αποσιωπητικά, κουκκίδες και χαρακτήρες πλήρους πλάτους (U+2026, U+2022, U+FF01–FF5E)</span></label>
+    <label><input type="checkbox" data-cat="dot" checked><span>Μέση τελεία «·» (U+00B7) → «-». Αποεπιλέξτε το αν η «·» χρησιμοποιείται ως ελληνική άνω τελεία.</span></label>
+  </div>
+</details>
+
+<div id="msg" role="status" aria-live="polite" hidden></div>
+
+<section class="box" id="report" hidden style="margin-top:1rem">
+  <h2>Αναλυτικά</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Κωδικός</th><th>Χαρ.</th><th>Περιγραφή</th><th>Ενέργεια</th><th class="num">Φορές</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</section>
+
+<section class="box" id="preview" hidden style="margin-top:1rem">
+  <h2>Προβολή αλλαγών</h2>
+  <div class="key">
+    <span><mark class="del">⌫ U+200B</mark> διαγράφηκε</span>
+    <span><mark class="rep">— → -</mark> αντικαταστάθηκε (το ␣ σημαίνει κενό)</span>
+  </div>
+  <div id="view"></div>
+</section>
+</main>
+<div class="sig">Κώστας Κούδας</div>
+
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const map=new Map();
+const add=(a,b,rep,cat,name)=>{for(let c=a;c<=b;c++)map.set(c,{rep:typeof rep==="function"?rep(c):rep,cat,name});};
+// Διαγραφή
+add(0xAD,0xAD,"","hid","Μαλακή παύλα (soft hyphen)");
+add(0x180E,0x180E,"","hid","Μογγολικός διαχωριστής φωνηέντων");
+add(0x200B,0x200B,"","hid","Κενό μηδενικού πλάτους");
+add(0x200C,0x200C,"","hid","Μη-σύνδεσμος μηδενικού πλάτους (ZWNJ)");
+add(0x200D,0x200D,"","hid","Σύνδεσμος μηδενικού πλάτους (ZWJ)");
+add(0x200E,0x200E,"","hid","Σήμανση κατεύθυνσης αριστερά→δεξιά (LRM)");
+add(0x200F,0x200F,"","hid","Σήμανση κατεύθυνσης δεξιά→αριστερά (RLM)");
+add(0x202A,0x202E,"","hid","Έλεγχος κατεύθυνσης κειμένου (embedding/override)");
+add(0x2060,0x2060,"","hid","Word joiner");
+add(0x2061,0x2064,"","hid","Αόρατος μαθηματικός τελεστής");
+add(0x2065,0x2065,"","hid","Μη εκχωρημένος κωδικός");
+add(0x2066,0x2069,"","hid","Απομόνωση κατεύθυνσης κειμένου");
+add(0x206A,0x206F,"","hid","Παρωχημένος έλεγχος μορφοποίησης");
+add(0xFE00,0xFE0F,"","hid","Επιλογέας παραλλαγής (variation selector)");
+add(0xFEFF,0xFEFF,"","hid","BOM / κενό μηδενικού πλάτους");
+// Αντικατάσταση
+add(0xA0,0xA0," ","ws","Κενό χωρίς διάσπαση (NBSP)");
+add(0x1680,0x1680," ","ws","Κενό Ogham");
+add(0x2000,0x200A," ","ws","Κενό Unicode (en, em, thin, hair κτλ)");
+add(0x202F,0x202F," ","ws","Στενό κενό χωρίς διάσπαση");
+add(0x205F,0x205F," ","ws","Μεσαίο μαθηματικό κενό");
+add(0x3000,0x3000," ","ws","Ιδεογραφικό κενό");
+add(0x2012,0x2012,"-","dash","Παύλα ψηφίου (figure dash)");
+add(0x2013,0x2013,"-","dash","En dash");
+add(0x2014,0x2014,"-","dash","Em dash");
+add(0x2015,0x2015,"-","dash","Οριζόντια γραμμή");
+add(0x2212,0x2212,"-","dash","Σύμβολο μείον");
+add(0x2018,0x201B,"'","quote","Τυπογραφικό μονό εισαγωγικό");
+add(0x201C,0x201F,'"',"quote","Τυπογραφικό διπλό εισαγωγικό");
+add(0x2032,0x2032,"'","quote","Πρώτος (prime)");
+add(0x2033,0x2034,'"',"quote","Διπλός/τριπλός πρώτος");
+add(0x2035,0x2035,"'","quote","Ανάστροφος πρώτος");
+add(0x2036,0x2036,'"',"quote","Ανάστροφος διπλός πρώτος");
+add(0x2026,0x2026,"...","misc","Αποσιωπητικά (…)");
+add(0x2022,0x2022,"-","misc","Κουκκίδα");
+add(0xFF01,0xFF5E,c=>String.fromCharCode(c-0xFEE0),"misc","Χαρακτήρας πλήρους πλάτους");
+add(0xB7,0xB7,"-","dot","Μέση τελεία");
+
+const re=new RegExp("["+[...map.keys()].map(c=>"\\u"+c.toString(16).padStart(4,"0")).join("")+"]","g");
+const hex=c=>"U+"+c.toString(16).toUpperCase().padStart(4,"0");
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;};
+const shown=r=>r===" "?"␣":r;
+const glyph=(ch,e)=>e.cat==="hid"?"∅":e.cat==="ws"?"␣":ch;
+
+const inp=$("in"),out=$("out"),flash=$("flash"),msg=$("msg");
+let uploaded=null,outText="",fileName="";
+
+function say(t){flash.textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>flash.textContent="",3500);}
+
+function run(){
+  const src=uploaded!==null?uploaded:inp.value;
+  if(!src){msg.hidden=false;msg.textContent="Δεν υπάρχει κείμενο. Επικολλήστε κείμενο ή επιλέξτε αρχείο .txt.";return;}
+  const on={};document.querySelectorAll("[data-cat]").forEach(b=>on[b.dataset.cat]=b.checked);
+  const toks=[],st=new Map();let res="",last=0,del=0,rep=0,m;
+  re.lastIndex=0;
+  while((m=re.exec(src))){
+    const ch=m[0],cp=ch.charCodeAt(0),e=map.get(cp);
+    if(!on[e.cat])continue;
+    if(m.index>last){const s=src.slice(last,m.index);toks.push(s);res+=s;}
+    toks.push({ch,cp,e});res+=e.rep;last=m.index+1;
+    if(e.rep==="")del++;else rep++;
+    const s=st.get(cp);if(s)s.n++;else st.set(cp,{cp,e,ch,n:1});
+  }
+  if(last<src.length){const s=src.slice(last);toks.push(s);res+=s;}
+  outText=res;out.value=res;
+  ["copy","save","prev"].forEach(i=>$(i).disabled=false);
+
+  const total=del+rep;
+  msg.hidden=false;
+  msg.textContent=total
+    ?`Καθαρίστηκαν ${total} χαρακτήρες συνολικά: ${del} διαγραφές και ${rep} αντικαταστάσεις, σε ${st.size} διαφορετικούς τύπους χαρακτήρων.`
+    :"Δεν βρέθηκαν χαρακτήρες προς καθαρισμό. Το κείμενο παραμένει ως έχει.";
+
+  const rows=$("rows");rows.replaceChildren();
+  [...st.values()].sort((a,b)=>a.cp-b.cp).forEach(s=>{
+    const tr=el("tr");
+    tr.append(el("td",null,hex(s.cp)),el("td",null,glyph(s.ch,s.e)),el("td",null,s.e.name),
+      el("td",null,s.e.rep===""?"διαγραφή":"→ "+shown(s.e.rep)),el("td","num",s.n));
+    rows.append(tr);
+  });
+  $("report").hidden=!total;
+
+  const view=$("view");view.replaceChildren();
+  toks.forEach(t=>{
+    if(typeof t==="string"){view.append(document.createTextNode(t));return;}
+    if(t.e.rep===""){const k=el("mark","del","⌫ "+hex(t.cp));k.title=t.e.name;view.append(k);}
+    else{const k=el("mark","rep",glyph(t.ch,t.e)+" → "+shown(t.e.rep));k.title=hex(t.cp)+" "+t.e.name;view.append(k);}
+  });
+  $("preview").hidden=true;$("prev").setAttribute("aria-expanded","false");
+}
+
+async function load(f){
+  if(!f)return;
+  const buf=new Uint8Array(await f.arrayBuffer());
+  let enc="utf-8";
+  if(buf[0]===0xFF&&buf[1]===0xFE)enc="utf-16le";else if(buf[0]===0xFE&&buf[1]===0xFF)enc="utf-16be";
+  uploaded=new TextDecoder(enc,{ignoreBOM:true}).decode(buf);
+  fileName=f.name;
+  inp.value=uploaded;
+  $("fname").textContent="Αρχείο: "+f.name;
+  run();
+}
+
+$("file").addEventListener("change",e=>{load(e.target.files[0]);e.target.value="";});
+$("fbtn").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click();}});
+inp.addEventListener("input",()=>{uploaded=null;fileName="";$("fname").textContent="";});
+$("go").addEventListener("click",run);
+$("clr").addEventListener("click",()=>{
+  uploaded=null;outText="";fileName="";inp.value="";out.value="";$("fname").textContent="";
+  msg.hidden=true;$("report").hidden=true;$("preview").hidden=true;
+  ["copy","save","prev"].forEach(i=>$(i).disabled=true);inp.focus();
+});
+$("prev").addEventListener("click",()=>{
+  const p=$("preview");p.hidden=!p.hidden;
+  $("prev").setAttribute("aria-expanded",String(!p.hidden));
+  if(!p.hidden)p.scrollIntoView({behavior:"smooth",block:"nearest"});
+});
+$("copy").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(outText);say("Αντιγράφηκε.");}
+  catch(_){out.focus();out.select();try{document.execCommand("copy");say("Αντιγράφηκε.");}catch(__){say("Η αντιγραφή απέτυχε· επιλέξτε το κείμενο χειροκίνητα.");}}
+});
+$("save").addEventListener("click",()=>{
+  const b=new Blob([outText],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(b);
+  a.download=fileName?fileName.replace(/\.txt$/i,"")+"_καθαρό.txt":"καθαρό-κείμενο.txt";
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+})();
+</script>
+</body>
+</html>
